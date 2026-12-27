@@ -1,7 +1,9 @@
-// ========== sw.js Service Worker ==========
-// 简单缓存策略：缓存 JSON 批次和静态资源
+// ========== sw.js Service Worker（预缓存最新批次版）==========
+// 缓存 JSON 批次和静态资源，并预缓存最新 2 个批次
 
-const CACHE_NAME = 'ylq-cache-v1';
+const CACHE_NAME = 'ylq-cache-v2';  // 版本号改一下，强制更新
+
+// 静态资源预缓存
 const PRECACHE = [
   '/',
   '/index.html',
@@ -11,9 +13,17 @@ const PRECACHE = [
   '/detail.js'
 ];
 
+// 动态生成最新批次预缓存（BATCH_COUNT = 27，最新是 batch_26 和 batch_25）
+const LATEST_BATCHES = [
+  '/data/batch_26.json',
+  '/data/batch_25.json'
+];
+
+const ALL_PRECACHE = [...PRECACHE, ...LATEST_BATCHES];
+
 self.addEventListener('install', e => {
   e.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ALL_PRECACHE)).then(() => self.skipWaiting())
   );
 });
 
@@ -27,7 +37,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  // 对 data/*.json 使用缓存优先
+  
+  // data/*.json 缓存优先
   if (url.pathname.startsWith('/data/') && url.pathname.endsWith('.json')) {
     e.respondWith(
       caches.open(CACHE_NAME).then(cache =>
@@ -42,7 +53,8 @@ self.addEventListener('fetch', e => {
     );
     return;
   }
-  // 其他资源网络优先，失败回退缓存
+
+  // 其他资源：网络优先，失败回退缓存
   e.respondWith(
     fetch(e.request).then(res => {
       if (res.ok && e.request.method === 'GET') {
