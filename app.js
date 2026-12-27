@@ -4,7 +4,7 @@
 // 3. 注册 Service Worker 做资源缓存
 
 const PAGE_SIZE = 50;
-const BATCH_COUNT = 26;
+const BATCH_COUNT = 27;
 
 const DB_NAME = 'ylq_db';
 const DB_VERSION = 1;
